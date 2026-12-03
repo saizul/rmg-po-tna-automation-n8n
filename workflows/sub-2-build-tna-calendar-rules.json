@@ -1,0 +1,70 @@
+{
+  "id": "szBdRmgTna000002",
+  "name": "BD4 · RMG PO · 2 Build TNA calendar (rules)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 2 · TNA engine\nBackward-schedules the Time & Action calendar from the ex-factory date with standard knit lead times and sewing capacity, then rates each milestone green / amber / red.",
+        "height": 220,
+        "width": 440,
+        "color": 5
+      },
+      "id": "976b4436-101e-531f-bdaa-415f7c1be431",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e48b98ec-559d-52a7-9b80-713a1ee1a16a",
+      "name": "Called by parent workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#f6f7fb;border:1px solid #e3e6ef;border-radius:10px;padding:14px 16px;margin:12px 0;text-align:left\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 6px;font-size:16px;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:6px 0;text-align:left;line-height:1.5\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:6px 0 6px 18px;line-height:1.5\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:3px 10px;border-radius:999px;background:' + c + ';color:#fff;font-size:12px;font-weight:600\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;font-size:14px;text-align:left;margin-top:6px\">' + rows.map(r => '<tr><td style=\"color:#666;padding:2px 8px 2px 0;vertical-align:top\">' + esc(r[0]) + '</td><td><b>' + esc(r[1]) + '</b></td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13px;text-align:left\"><tr style=\"background:#eaecf3\">' + head.map(h => '<th style=\"padding:5px\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:5px;border-top:1px solid #e3e6ef;vertical-align:top\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:18px 0 6px;padding:10px 12px;border-radius:8px;background:#fff8e1;border:1px solid #f3d27a;font-size:12.5px;text-align:left;line-height:1.5\">⚠️ Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>⚠️ নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<p style=\"margin-top:14px;font-size:12px;color:#888;text-align:center\">Demo built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by <a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\">Saizul Amin</a>. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $input.first().json.ctx || {};\nconst o = ctx.o || {}; const qty = Number(o.quantity) || 0; const cap = ctx.capacity || 3000;\nconst exf = /^\\d{4}-\\d{2}-\\d{2}$/.test(o.ex_factory_date || '') ? Date.parse(o.ex_factory_date) : Date.now() + 75 * 86400e3;\nconst sewDays = Math.max(3, Math.ceil(qty / cap));\n// [milestone, days before ex-factory]\nconst plan = [['Order confirmation + PI', null, 0], ['Lab dip submission', null, 7], ['Lab dip approval', null, 14], ['Yarn / fabric booking', null, 10], ['Fit / PP sample submission', null, 21], ['PP sample approval', null, 28], ['Bulk fabric in-house', null, 30], ['Trims & accessories in-house', null, 30],\n  ['Cutting start', null, 33], ['Sewing start', null, 34], ['Sewing finish', null, 34 + sewDays], ['Finishing + packing', null, 37 + sewDays], ['Final inspection (3rd party)', null, 39 + sewDays], ['Ex-factory', null, 40 + sewDays]];\n// forward-calc earliest dates from today using offsets; compare with deadline\nconst today = Date.now() + 6 * 3600e3; const lastOffset = plan[plan.length - 1][2];\nconst slack = Math.floor((exf - today) / 86400e3) - lastOffset;\nconst day = t => new Date(t).toISOString().slice(0, 10);\nctx.tna = plan.map(([m, , off], i) => { const planned = today + (off + Math.max(0, slack) * (off / lastOffset)) * 86400e3; return { milestone: m, planned: day(i === plan.length - 1 ? Math.max(exf, planned) : planned), earliest: day(today + off * 86400e3) }; });\nctx.tnaInfo = { sewDays, capacity: cap, slackDays: slack, rag: slack >= 10 ? 'Green' : slack >= 0 ? 'Amber' : 'Red', value_usd: Math.round(qty * (Number(o.fob_price_usd) || 0)),\n  note: slack < 0 ? 'Ex-factory date is ' + (-slack) + ' days too early for standard lead times: negotiate date, split shipment or add a sewing line.' : slack < 10 ? 'Tight: only ' + slack + ' days of buffer.' : slack + ' days of buffer.' };\nreturn [{ json: { ctx } }];"
+      },
+      "id": "d3c5889a-9e7e-5515-9dad-e67b62595631",
+      "name": "Rules engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Called by parent workflow": {
+      "main": [
+        [
+          {
+            "node": "Rules engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
